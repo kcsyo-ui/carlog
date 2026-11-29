@@ -156,7 +156,19 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
 
 /* ---------- chart ---------- */
 .chart{position:relative;height:220px}
-.chart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+.chart canvas{width:100%;height:100%;display:block;touch-action:manipulation}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -14px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:0 14px}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.dots button{width:28px;height:28px;border:0;background:none;padding:0;display:grid;place-items:center}
+.dots button::after{content:"";width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}
+.dots button.on::after{width:22px;background:var(--ink)}
+.date-chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip-sm{min-height:38px;padding:4px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:700;color:var(--ink-2)}
+.chip-sm.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.date-info{font-size:14px;font-weight:700;color:var(--ink)}
+.date-info.need{color:var(--due)}
 .legend{display:flex;gap:14px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .readout{font-size:13px;color:var(--ink-2);min-height:22px;margin-bottom:6px}
@@ -249,9 +261,19 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
         <button class="btn btn-stack" data-act="expense-add"><b>¥</b>経費</button>
       </div>
       <div class="panel s7">
-        <h2>燃費とガソリン単価<span class="legend"><span><i class="sw" style="background:var(--teal)"></i>燃費</span><span><i class="sw" style="background:var(--signal)"></i>単価</span></span></h2>
-        <div class="readout" id="homeReadout">グラフをタップすると数値を表示します</div>
-        <div class="chart"><canvas id="homeChart"></canvas></div>
+        <div class="slides" id="homeSlides">
+          <div class="slide">
+            <h2>燃費とガソリン単価<span class="legend"><span><i class="sw" style="background:var(--teal)"></i>燃費</span><span><i class="sw" style="background:var(--signal)"></i>単価</span></span></h2>
+            <div class="readout" id="homeReadout">グラフをタップすると数値を表示します</div>
+            <div class="chart"><canvas id="homeChart"></canvas></div>
+          </div>
+          <div class="slide">
+            <h2>月ごとの走行距離<span class="legend"><span><i class="sw" style="background:var(--winter)"></i>月間</span><span><i class="sw" style="background:var(--summer)"></i>累計</span></span></h2>
+            <div class="readout" id="homeDistReadout">グラフをタップすると数値を表示します</div>
+            <div class="chart"><canvas id="homeDist"></canvas></div>
+          </div>
+        </div>
+        <div class="dots" data-slides="homeSlides"><button class="on" aria-label="燃費グラフ"></button><button aria-label="走行距離グラフ"></button></div>
       </div>
       <div class="panel s5">
         <h2>次の整備<button class="btn btn-sm" data-tab="maint">すべて見る</button></h2>
@@ -265,9 +287,19 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
     <div class="grid">
       <div class="s12 stats" id="fuelStats"></div>
       <div class="panel s12">
-        <h2>燃費とガソリン単価<span class="legend"><span><i class="sw" style="background:var(--teal)"></i>燃費</span><span><i class="sw" style="background:var(--signal)"></i>単価</span></span></h2>
-        <div class="readout" id="fuelReadout">グラフをタップすると数値を表示します</div>
-        <div class="chart"><canvas id="fuelChart"></canvas></div>
+        <div class="slides" id="fuelSlides">
+          <div class="slide">
+            <h2>燃費とガソリン単価<span class="legend"><span><i class="sw" style="background:var(--teal)"></i>燃費</span><span><i class="sw" style="background:var(--signal)"></i>単価</span></span></h2>
+            <div class="readout" id="fuelReadout">グラフをタップすると数値を表示します</div>
+            <div class="chart"><canvas id="fuelChart"></canvas></div>
+          </div>
+          <div class="slide">
+            <h2>月ごとの走行距離<span class="legend"><span><i class="sw" style="background:var(--winter)"></i>月間</span><span><i class="sw" style="background:var(--summer)"></i>累計</span></span></h2>
+            <div class="readout" id="fuelDistReadout">グラフをタップすると数値を表示します</div>
+            <div class="chart"><canvas id="fuelDist"></canvas></div>
+          </div>
+        </div>
+        <div class="dots" data-slides="fuelSlides"><button class="on" aria-label="燃費グラフ"></button><button aria-label="走行距離グラフ"></button></div>
       </div>
       <div class="panel s12">
         <h2>給油履歴<button class="btn btn-go btn-sm" data-act="refuel-add">＋ 給油を記録</button></h2>
@@ -355,7 +387,7 @@ const CATS = [
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const DEFAULT_MAINT = [
   ["エンジンオイル", 5000, 6], ["オイルフィルター", 10000, 12], ["タイヤローテーション", 5000, 0],
-  ["ワイパーゴム", 0, 12], ["バッテリー", 0, 36], ["ブレーキフルード", 0, 24], ["車検", 0, 24]
+  ["ワイパーゴム", 0, 12], ["バッテリー", 0, 36], ["ブレーキフルード", 0, 24], ["車検", 0, 24, "tax"]
 ];
 
 /* ---------- helpers ---------- */
@@ -402,7 +434,7 @@ function blankState() {
       },
       log: []
     },
-    maint: DEFAULT_MAINT.map(([name, km, mo]) => ({id: uid(), name, intKm: km, intMonths: mo, lastDate: "", lastOdo: null})),
+    maint: DEFAULT_MAINT.map(([name, km, mo, cat]) => ({id: uid(), name, intKm: km, intMonths: mo, lastDate: "", lastOdo: null, note: "", cat: cat || "maint"})),
     maintLog: [],
     expenses: []
   };
@@ -437,7 +469,8 @@ function normalize(raw) {
   }
   if (Array.isArray(raw.maint)) b.maint = arr(raw.maint, 100).map(m => m && str(m.name, 30) ? {
     id: str(m.id, 30) || uid(), name: str(m.name, 30), intKm: numIn(m.intKm, 0, 500000) ?? 0, intMonths: numIn(m.intMonths, 0, 240) ?? 0,
-    lastDate: isDate(m.lastDate) ? m.lastDate : "", lastOdo: numIn(m.lastOdo, 0, ODO), note: str(m.note)
+    lastDate: isDate(m.lastDate) ? m.lastDate : "", lastOdo: numIn(m.lastOdo, 0, ODO), note: str(m.note),
+    cat: CAT[m.cat] && m.cat !== "fuel" ? m.cat : (String(m.name).includes("車検") ? "tax" : "maint")
   } : null).filter(Boolean);
   b.maintLog = arr(raw.maintLog, 3000).map(l => l && isDate(l.date) ? {
     id: str(l.id, 30) || uid(), itemId: str(l.itemId, 30), name: str(l.name, 30), date: l.date,
@@ -545,6 +578,25 @@ function field(label, input, opts = {}) {
 function inp(id, type, value, extra = {}) {
   return h("input", Object.assign({id, type, value: value ?? "", inputmode: type === "number" ? (extra.step === "1" ? "numeric" : "decimal") : null, autocomplete: "off"}, extra));
 }
+/* 日付欄：あとから入力しても今日のまま保存しないよう、日付を大きく表示＋ワンタップ選択 */
+function dateField(id, value, label = "日付") {
+  const input = inp(id, "date", value || "", {max: todayStr()});
+  const info = h("span", {class: "date-info"});
+  const opts = [["今日", 0], ["昨日", 1], ["おととい", 2]];
+  const chips = opts.map(([t, n]) => h("button", {type: "button", class: "chip-sm", onclick: () => {
+    const d = new Date(); d.setDate(d.getDate() - n); input.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); upd();
+  }}, t));
+  const upd = () => {
+    const v = input.value;
+    if (!isDate(v)) { info.textContent = "日付を選んでください"; info.className = "date-info need"; chips.forEach(c => c.classList.remove("on")); return; }
+    const d = parseD(v), diff = daysBetween(d, parseD(todayStr()));
+    info.textContent = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土"[d.getDay()] + "）" + (diff === 0 ? "・今日" : diff > 0 ? "・" + diff + "日前" : "・未来の日付です");
+    info.className = "date-info" + (diff < 0 ? " need" : "");
+    chips.forEach((c, i) => c.classList.toggle("on", opts[i][1] === diff));
+  };
+  input.addEventListener("input", upd); input.addEventListener("change", upd); upd();
+  return h("div", {class: "field full"}, h("label", {for: id}, label), info, input, h("div", {class: "date-chips"}, chips));
+}
 function sel(id, options, value) {
   const s = h("select", {id}); for (const [v, t] of options) { const o = h("option", {value: v}, t); if (v === value) o.selected = true; s.append(o); } return s;
 }
@@ -568,7 +620,7 @@ function confirmSheet(title, text, okText, onOk) {
 function refuelForm(r) {
   const odo = curOdo();
   const body = h("div", {class: "fields"},
-    field("日付", inp("f-date", "date", r ? r.date : todayStr())),
+    dateField("f-date", r ? r.date : todayStr(), "給油日"),
     field("走行距離（km）", inp("f-odo", "number", r ? r.odo : "", {step: "1", min: "0", placeholder: odo ? String(odo) : ""})),
     field("給油量（L）", inp("f-l", "number", r ? r.liters : "", {step: "0.01", min: "0"})),
     field("単価（円/L）", inp("f-p", "number", r && r.price ? r.price : "", {step: "0.1", min: "0"})),
@@ -578,7 +630,7 @@ function refuelForm(r) {
   openSheet(r ? "給油記録を編集" : "給油を記録", body, sheetButtons(() => {
     const date = val("f-date"), o = numIn(val("f-odo"), 0, 9999999), l = numIn(val("f-l"), 0.01, 500);
     let p = numIn(val("f-p"), 0, 1000), t = numIn(val("f-t"), 0, 1e6);
-    if (!isDate(date)) return showErr("日付を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("日付を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
     if (l == null) return showErr("給油量を入れてください（0.01〜500L）");
     if (p == null && t == null) return showErr("単価か金額を入れてください");
@@ -592,13 +644,13 @@ function refuelForm(r) {
 
 function expenseForm(e) {
   const body = h("div", {class: "fields"},
-    field("日付", inp("e-date", "date", e ? e.date : todayStr())),
+    dateField("e-date", e ? e.date : "", "支払日"),
     field("分類", sel("e-cat", CATS.filter(c => c.id !== "fuel").map(c => [c.id, c.name]), e ? e.cat : "maint")),
     field("金額（円）", inp("e-amt", "number", e ? e.amount : "", {step: "1", min: "0"}), {full: true}),
     field("メモ", inp("e-note", "text", e ? e.note : "", {maxlength: "60", placeholder: "例：自動車保険（年払い）"}), {full: true}));
   openSheet(e ? "経費を編集" : "経費を追加", body, sheetButtons(() => {
     const date = val("e-date"), amt = numIn(val("e-amt"), 0, 1e8), cat = val("e-cat");
-    if (!isDate(date)) return showErr("日付を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("日付を選んでください");
     if (amt == null) return showErr("金額を入れてください");
     if (!CAT[cat]) return showErr("分類を選んでください");
     const rec = {id: e ? e.id : uid(), date, cat, amount: amt, note: str(val("e-note"))};
@@ -617,16 +669,16 @@ function maintPick() {
 }
 function maintDoneForm(m) {
   const body = h("div", {class: "fields"},
-    field("実施日", inp("m-date", "date", todayStr())),
+    dateField("m-date", "", "実施日"),
     field("走行距離（km）", inp("m-odo", "number", curOdo() || "", {step: "1", min: "0"})),
-    field("費用（円）", inp("m-cost", "number", "", {step: "1", min: "0"}), {full: true, help: "入力すると経費にも「整備」として追加します"}),
-    field("メモ", inp("m-note", "text", "", {maxlength: "60", placeholder: "例：0W-20 4L"}), {full: true}));
+    field("費用（円）", inp("m-cost", "number", "", {step: "1", min: "0"}), {full: true, help: "入力すると経費にも「" + CAT[m.cat || "maint"].name + "」として追加します"}),
+    field("メモ", inp("m-note", "text", "", {maxlength: "60", placeholder: "例：店名・交換した部品など"}), {full: true}));
   openSheet(m.name + " を記録", body, sheetButtons(() => {
     const date = val("m-date"), o = numIn(val("m-odo"), 0, 9999999), cost = numIn(val("m-cost"), 0, 1e8) ?? 0;
-    if (!isDate(date)) return showErr("実施日を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("実施日を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
     const log = {id: uid(), itemId: m.id, name: m.name, date, odo: o, cost, note: str(val("m-note")), expenseId: ""};
-    if (cost > 0) { const ex = {id: uid(), date, cat: "maint", amount: cost, note: m.name}; S.expenses.push(ex); log.expenseId = ex.id; }
+    if (cost > 0) { const ex = {id: uid(), date, cat: m.cat || "maint", amount: cost, note: m.name}; S.expenses.push(ex); log.expenseId = ex.id; }
     S.maintLog.push(log);
     const it = S.maint.find(x => x.id === m.id);
     if (it && (!it.lastDate || date >= it.lastDate)) { it.lastDate = date; it.lastOdo = o; }
@@ -640,18 +692,18 @@ function syncMaintItem(itemId) {
 }
 function maintLogForm(l) {
   const body = h("div", {class: "fields"},
-    field("実施日", inp("g-date", "date", l.date)),
+    dateField("g-date", l.date, "実施日"),
     field("走行距離（km）", inp("g-odo", "number", l.odo ?? "", {step: "1", min: "0"})),
-    field("費用（円）", inp("g-cost", "number", l.cost || "", {step: "1", min: "0"}), {full: true, help: "経費の「整備」も一緒に更新します"}),
+    field("費用（円）", inp("g-cost", "number", l.cost || "", {step: "1", min: "0"}), {full: true, help: "経費のほうも一緒に更新します"}),
     field("メモ", inp("g-note", "text", l.note, {maxlength: "60"}), {full: true}));
   openSheet(l.name + " の記録を編集", body, sheetButtons(() => {
     const date = val("g-date"), o = numIn(val("g-odo"), 0, 9999999), cost = numIn(val("g-cost"), 0, 1e8) ?? 0;
-    if (!isDate(date)) return showErr("実施日を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("実施日を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
     l.date = date; l.odo = o; l.cost = cost; l.note = str(val("g-note"));
     const ex = l.expenseId && S.expenses.find(e => e.id === l.expenseId);
     if (cost > 0 && ex) { ex.date = date; ex.amount = cost; }
-    else if (cost > 0) { const n = {id: uid(), date, cat: "maint", amount: cost, note: l.name}; S.expenses.push(n); l.expenseId = n.id; }
+    else if (cost > 0) { const it = S.maint.find(x => x.id === l.itemId); const n = {id: uid(), date, cat: (it && it.cat) || "maint", amount: cost, note: l.name}; S.expenses.push(n); l.expenseId = n.id; }
     else if (ex) { S.expenses = S.expenses.filter(e => e.id !== ex.id); l.expenseId = ""; }
     syncMaintItem(l.itemId);
     closeSheet(); commit("整備記録を更新しました");
@@ -665,12 +717,12 @@ function maintLogForm(l) {
 }
 function tireLogForm(l) {
   const body = h("div", {class: "fields"},
-    field("日付", inp("u-date", "date", l.date)),
+    dateField("u-date", l.date),
     field("走行距離（km）", inp("u-odo", "number", l.odo, {readonly: true}), {help: "距離は計算に使うため変更できません"}),
     field("メモ", inp("u-note", "text", l.note, {maxlength: "60"}), {full: true}));
   openSheet((l.type === "swap" ? "履き替え" : "新品交換") + "の記録を編集", body, sheetButtons(() => {
     const date = val("u-date");
-    if (!isDate(date)) return showErr("日付を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("日付を選んでください");
     l.date = date; l.note = str(val("u-note"));
     closeSheet(); commit("記録を更新しました");
   }, "更新する"));
@@ -682,6 +734,7 @@ function maintItemForm(m) {
     field("期間の間隔（か月）", inp("i-mo", "number", m && m.intMonths ? m.intMonths : "", {step: "1", min: "0"}), {help: "空欄なら期間では判定しません"}),
     field("前回の実施日", inp("i-ld", "date", m ? m.lastDate : "")),
     field("前回の走行距離（km）", inp("i-lo", "number", m && m.lastOdo != null ? m.lastOdo : "", {step: "1", min: "0"})),
+    field("経費の分類", sel("i-cat", CATS.filter(c => c.id !== "fuel").map(c => [c.id, c.name]), m ? m.cat : "maint"), {full: true, help: "この整備で費用を入れたとき、経費のどの分類に入れるか"}),
     field("メモ", inp("i-note", "text", m ? m.note : "", {maxlength: "60", placeholder: "例：0W-20・4L"}), {full: true}));
   openSheet(m ? "整備項目を編集" : "整備項目を追加", body, sheetButtons(() => {
     const name = str(val("i-name"), 30), km = val("i-km") === "" ? 0 : numIn(val("i-km"), 0, 500000), mo = val("i-mo") === "" ? 0 : numIn(val("i-mo"), 0, 240);
@@ -691,7 +744,10 @@ function maintItemForm(m) {
     if (!km && !mo) return showErr("距離か期間の間隔を入れてください");
     if (ld && !isDate(ld)) return showErr("日付が正しくありません");
     if (val("i-lo") !== "" && lo == null) return showErr("走行距離が正しくありません");
-    const rec = {id: m ? m.id : uid(), name, intKm: km, intMonths: mo, lastDate: ld, lastOdo: lo, note: str(val("i-note"))};
+    const cat = CAT[val("i-cat")] && val("i-cat") !== "fuel" ? val("i-cat") : "maint";
+    const rec = {id: m ? m.id : uid(), name, intKm: km, intMonths: mo, lastDate: ld, lastOdo: lo, note: str(val("i-note")), cat};
+    /* 分類を変えたら、この項目の過去の経費も同じ分類に揃える */
+    if (m && m.cat !== cat) for (const l of S.maintLog) if (l.itemId === m.id && l.expenseId) { const ex = S.expenses.find(e => e.id === l.expenseId); if (ex) ex.cat = cat; }
     if (m) S.maint = S.maint.map(x => x.id === m.id ? rec : x); else S.maint.push(rec);
     closeSheet(); commit(m ? "整備項目を更新しました" : "整備項目を追加しました");
   }, m ? "更新する" : "追加する", m ? () => confirmSheet("整備項目を削除", "「" + m.name + "」を削除します。履歴は残ります。", "削除する", () => { S.maint = S.maint.filter(x => x.id !== m.id); commit("削除しました"); }) : null));
@@ -700,12 +756,12 @@ function maintItemForm(m) {
 function tireSwapForm() {
   const to = S.tires.mounted === "summer" ? "winter" : "summer";
   const body = h("div", {class: "fields"},
-    field("日付", inp("t-date", "date", todayStr())),
+    dateField("t-date", "", "履き替えた日"),
     field("走行距離（km）", inp("t-odo", "number", curOdo() || "", {step: "1", min: "0"})),
     field("メモ", inp("t-note", "text", "", {maxlength: "60", placeholder: "例：ガソリンスタンドで交換"}), {full: true}));
   openSheet(S.tires.sets[to].name + " に履き替え", body, sheetButtons(() => {
     const date = val("t-date"), o = numIn(val("t-odo"), 0, 9999999);
-    if (!isDate(date)) return showErr("日付を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("日付を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
     const from = S.tires.mounted, fs = S.tires.sets[from];
     if (o < fs.mountOdo) return showErr("前回の履き替え時（" + fmt(fs.mountOdo) + " km）より小さい値です");
@@ -740,13 +796,13 @@ function tireSetForm(k) {
 function tireReplaceForm(k) {
   const s = S.tires.sets[k];
   const body = h("div", {class: "fields"},
-    field("交換日", inp("r-date", "date", todayStr())),
+    dateField("r-date", "", "交換日"),
     field("走行距離（km）", inp("r-odo", "number", curOdo() || "", {step: "1", min: "0"})),
     field("費用（円）", inp("r-cost", "number", "", {step: "1", min: "0"}), {full: true, help: "入力すると経費にも「タイヤ」として追加します"}),
     field("メモ", inp("r-note", "text", "", {maxlength: "60", placeholder: "例：銘柄・サイズ"}), {full: true}));
   openSheet(s.name + " を新品に交換", body, sheetButtons(() => {
     const date = val("r-date"), o = numIn(val("r-odo"), 0, 9999999), cost = numIn(val("r-cost"), 0, 1e8) ?? 0;
-    if (!isDate(date)) return showErr("交換日を入れてください");
+    if (!isDate(date) || date > todayStr()) return showErr("交換日を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
     s.km = 0; s.mountOdo = o; s.purchased = date;
     S.tires.log.push({id: uid(), date, odo: o, type: "replace", set: k, note: str(val("r-note"))});
@@ -815,64 +871,107 @@ function importSheet() {
     }, "読み込む"));
 }
 
-/* ---------- chart ---------- */
+/* ---------- chart（棒＋折れ線の2軸グラフ） ---------- */
 const charts = {};
-function drawChart(canvasId, readoutId, pts) {
-  const cv = document.getElementById(canvasId); if (!cv || !cv.offsetParent) return;
-  const cs = getComputedStyle(document.documentElement);
-  const C = k => cs.getPropertyValue(k).trim();
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x || 1))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function lineAxis(vals) {
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  let step = niceStep(((mx - mn) || mx * 0.1 || 1) / 4);
+  for (let k = 0; k < 6; k++) { const lo = Math.floor(mn / step) * step; if (lo + step * 4 >= mx) return {lo, hi: lo + step * 4}; step = niceStep(step * 1.6); }
+  return {lo: mn, hi: mx};
+}
+/* d = {pts:[{label, bar, line}], barColor, lineColor, barDigits, empty, readout(p)} */
+function drawCombo(id, readoutId, d) {
+  const cv = document.getElementById(id); if (!cv || !cv.offsetParent) return;
+  const cs = getComputedStyle(document.documentElement), C = k => cs.getPropertyValue(k).trim();
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const prev = charts[id], pts = d.pts;
+  charts[id] = {d, readoutId, xs: [], sel: prev && prev.d.pts.length === pts.length ? prev.sel : pts.length - 1};
   const font = n => n + "px " + C("--num");
-  charts[canvasId] = {pts, readoutId, xs: []};
   if (!pts.length) {
     g.fillStyle = C("--ink-3"); g.font = "14px " + C("--jp"); g.textAlign = "center";
-    g.fillText("満タン給油を2回記録すると燃費が表示されます", W / 2, H / 2); return;
+    g.fillText(d.empty, W / 2, H / 2);
+    document.getElementById(readoutId).textContent = "";
+    return;
   }
-  const L = 40, R = 46, T = 12, B = 28, iw = W - L - R, ih = H - T - B;
-  const kv = pts.map(p => p.kmpl), pv = pts.map(p => p.price).filter(v => v > 0);
-  const kMax = Math.ceil(Math.max(...kv) * 1.15 / 4) * 4 || 4;
-  const pMin = pv.length ? Math.floor(Math.min(...pv) * 0.95 / 10) * 10 : 0, pMax = pv.length ? pMin + (Math.ceil((Math.max(...pv) * 1.03 - pMin) / 8) * 8 || 8) : 1;
+  const lv = pts.map(p => p.line).filter(v => v > 0);
+  const L = 38, R = lv.length && Math.max(...lv) >= 10000 ? 52 : 40, T = 12, B = 26, iw = W - L - R, ih = H - T - B;
+  const bMax = niceStep(Math.max(...pts.map(p => p.bar), 0) * 1.1 / 4 || 1) * 4;
+  const la = lv.length ? lineAxis(lv) : null;
   g.strokeStyle = C("--line"); g.lineWidth = 1; g.font = font(12); g.fillStyle = C("--ink-3");
   for (let i = 0; i <= 4; i++) {
     const y = T + ih - ih * i / 4;
     g.beginPath(); g.moveTo(L, y + .5); g.lineTo(W - R, y + .5); g.stroke();
-    g.textAlign = "right"; g.fillText(fmt(kMax * i / 4, 0), L - 6, y + 4);
-    if (pv.length) { g.textAlign = "left"; g.fillText(fmt(pMin + (pMax - pMin) * i / 4, 0), W - R + 6, y + 4); }
+    g.textAlign = "right"; g.fillText(fmt(bMax * i / 4, d.barDigits || 0), L - 5, y + 4);
+    if (la) { g.textAlign = "left"; g.fillText(fmt(la.lo + (la.hi - la.lo) * i / 4), W - R + 5, y + 4); }
   }
-  const step = iw / pts.length, bw = Math.min(34, step * .58);
-  const sel = charts[canvasId].sel ?? pts.length - 1;
+  const step = iw / pts.length, bw = Math.min(30, step * .6), sel = charts[id].sel;
+  const every = Math.ceil(pts.length / Math.max(1, Math.floor(iw / 34)));
   pts.forEach((p, i) => {
-    const x = L + step * i + step / 2, bh = ih * p.kmpl / kMax;
-    charts[canvasId].xs.push(x);
-    g.fillStyle = C("--teal"); g.globalAlpha = i === sel ? 1 : .55;
-    g.beginPath(); g.roundRect ? g.roundRect(x - bw / 2, T + ih - bh, bw, bh, [5, 5, 0, 0]) : g.rect(x - bw / 2, T + ih - bh, bw, bh); g.fill();
+    const x = L + step * i + step / 2, bh = ih * Math.max(0, p.bar) / bMax;
+    charts[id].xs.push(x);
+    g.fillStyle = C(d.barColor); g.globalAlpha = i === sel ? 1 : .5;
+    g.beginPath(); g.roundRect ? g.roundRect(x - bw / 2, T + ih - bh, bw, bh, [4, 4, 0, 0]) : g.rect(x - bw / 2, T + ih - bh, bw, bh); g.fill();
     g.globalAlpha = 1;
-    if (pts.length <= 14 || i % Math.ceil(pts.length / 10) === 0) { g.fillStyle = C("--ink-3"); g.textAlign = "center"; g.font = font(12); g.fillText(jpDate(p.date), x, H - 8); }
+    if ((pts.length - 1 - i) % every === 0) { g.fillStyle = i === sel ? C("--ink") : C("--ink-3"); g.textAlign = "center"; g.font = font(12); g.fillText(p.label, x, H - 7); }
   });
-  if (pv.length) {
-    const py = v => T + ih - ih * (v - pMin) / ((pMax - pMin) || 1);
-    g.strokeStyle = C("--signal"); g.lineWidth = 2.5; g.lineJoin = "round"; g.beginPath();
-    let started = false;
-    pts.forEach((p, i) => { if (!(p.price > 0)) return; const x = charts[canvasId].xs[i], y = py(p.price); started ? g.lineTo(x, y) : g.moveTo(x, y); started = true; });
+  if (la) {
+    const py = v => T + ih - ih * (v - la.lo) / ((la.hi - la.lo) || 1);
+    g.strokeStyle = C(d.lineColor); g.lineWidth = 2.5; g.lineJoin = "round"; g.beginPath();
+    let on = false;
+    pts.forEach((p, i) => { if (!(p.line > 0)) return; const x = charts[id].xs[i], y = py(p.line); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
     g.stroke();
-    pts.forEach((p, i) => { if (!(p.price > 0)) return; g.fillStyle = C("--surface"); g.strokeStyle = C("--signal"); g.beginPath(); g.arc(charts[canvasId].xs[i], py(p.price), i === sel ? 5 : 3, 0, 7); g.fill(); g.stroke(); });
+    pts.forEach((p, i) => { if (!(p.line > 0)) return; g.fillStyle = C("--surface"); g.strokeStyle = C(d.lineColor); g.beginPath(); g.arc(charts[id].xs[i], py(p.line), i === sel ? 5 : 3, 0, 7); g.fill(); g.stroke(); });
   }
-  showReadout(canvasId, sel);
+  showReadout(id);
 }
-function showReadout(id, i) {
-  const c = charts[id]; const p = c && c.pts[i]; if (!p) return;
-  const el = document.getElementById(c.readoutId);
-  el.replaceChildren(jpDateY(p.date) + "　燃費 ", h("b", null, fmt(p.kmpl, 1)), " km/L　単価 ", h("b", null, p.price ? fmt(p.price, 1) : "--"), " 円/L　区間 ", h("b", null, fmt(p.dist)), " km");
+function showReadout(id) {
+  const c = charts[id]; const p = c && c.d.pts[c.sel]; if (!p) return;
+  document.getElementById(c.readoutId).replaceChildren(...c.d.readout(p));
 }
-for (const id of ["homeChart", "fuelChart"]) {
+for (const id of ["homeChart", "fuelChart", "homeDist", "fuelDist"]) {
   document.getElementById(id).addEventListener("click", e => {
     const c = charts[id]; if (!c || !c.xs.length) return;
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
     let best = 0; c.xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(c.xs[best] - x)) best = i; });
-    c.sel = best; drawChart(id, c.readoutId, c.pts);
+    c.sel = best; drawCombo(id, c.readoutId, c.d);
   });
+}
+/* スワイプで切り替えるグラフ：ドット表示の連動 */
+document.querySelectorAll(".dots").forEach(dots => {
+  const sl = document.getElementById(dots.dataset.slides), bs = [...dots.children];
+  bs.forEach((b, i) => b.addEventListener("click", () => sl.scrollTo({left: sl.clientWidth * i, behavior: "smooth"})));
+  sl.addEventListener("scroll", () => { const i = Math.round(sl.scrollLeft / (sl.clientWidth || 1)); bs.forEach((b, j) => b.classList.toggle("on", i === j)); }, {passive: true});
+});
+
+/* 月ごとの走行距離：記録の日付と距離から各月末の距離を求める（記録のない月は前後から按分） */
+function monthlyDistance(maxMonths) {
+  const raw = [];
+  for (const r of S.refuels) raw.push([r.date, r.odo]);
+  for (const l of S.maintLog) if (l.odo != null) raw.push([l.date, l.odo]);
+  for (const l of S.tires.log) raw.push([l.date, l.odo]);
+  if (!raw.length) return [];
+  raw.sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]);
+  const pts = []; let mx = 0;
+  for (const [d, o] of raw) { mx = Math.max(mx, o); const t = parseD(d).getTime(); if (pts.length && pts[pts.length - 1][0] === t) pts[pts.length - 1][1] = mx; else pts.push([t, mx]); }
+  const odoAt = t => {
+    if (t < pts[0][0]) return null;
+    for (let i = 1; i < pts.length; i++) if (t < pts[i][0]) { const [t0, o0] = pts[i - 1], [t1, o1] = pts[i]; return o0 + (o1 - o0) * (t - t0) / (t1 - t0); }
+    return pts[pts.length - 1][1];
+  };
+  const first = new Date(pts[0][0]), now = new Date();
+  const months = [];
+  const total = (now.getFullYear() - first.getFullYear()) * 12 + now.getMonth() - first.getMonth();
+  for (let k = Math.max(0, total - maxMonths + 1); k <= total; k++) {
+    const y = first.getFullYear() + Math.floor((first.getMonth() + k) / 12), m = (first.getMonth() + k) % 12;
+    const end = new Date(y, m + 1, 1).getTime() - 1, startPrev = new Date(y, m, 1).getTime() - 1;
+    const e = odoAt(Math.min(end, now.getTime())), s0 = odoAt(startPrev) ?? pts[0][1];
+    months.push({y, m, label: (m + 1) + "月", bar: Math.max(0, Math.round((e ?? s0) - s0)), line: Math.round(e ?? s0)});
+  }
+  return months.slice(-maxMonths);
 }
 
 /* ---------- render ---------- */
@@ -1026,7 +1125,21 @@ function render() {
     el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize);
     while (el.scrollWidth > el.clientWidth && fs > 14) { fs -= 1; el.style.fontSize = fs + "px"; }
   }));
-  requestAnimationFrame(() => { drawChart("homeChart", "homeReadout", pts); drawChart("fuelChart", "fuelReadout", ptsAll); });
+  const fuelData = list => ({
+    pts: list.map(p => ({label: jpDate(p.date), bar: p.kmpl, line: p.price, p})), barColor: "--teal", lineColor: "--signal", barDigits: 0,
+    empty: "満タン給油を2回記録すると燃費が表示されます",
+    readout: ({p}) => [jpDateY(p.date) + "　燃費 ", h("b", null, fmt(p.kmpl, 1)), " km/L　単価 ", h("b", null, p.price ? fmt(p.price, 1) : "--"), " 円/L"]
+  });
+  const distData = list => ({
+    pts: list, barColor: "--winter", lineColor: "--summer",
+    empty: "給油や整備を記録すると表示されます",
+    readout: q => [q.y + "年" + (q.m + 1) + "月　走行 ", h("b", null, fmt(q.bar)), " km　累計 ", h("b", null, fmt(q.line)), " km"]
+  });
+  const md = monthlyDistance(24);
+  requestAnimationFrame(() => {
+    drawCombo("homeChart", "homeReadout", fuelData(pts)); drawCombo("fuelChart", "fuelReadout", fuelData(ptsAll));
+    drawCombo("homeDist", "homeDistReadout", distData(md.slice(-12))); drawCombo("fuelDist", "fuelDistReadout", distData(md));
+  });
 }
 
 /* ---------- navigation ---------- */
