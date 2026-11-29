@@ -378,7 +378,7 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
    - 外部との通信は一切なし（CSPで通信先を自分自身に限定。記録は端末内のみ）
    ===================================================================== */
 const LS_KEY = "carlog.v2";
-const APP_VER = "1.6";
+const APP_VER = "1.7";
 const CATS = [
   {id:"fuel",   name:"燃料",       color:"#f2b705"},
   {id:"maint",  name:"整備",       color:"#1f6f78"},
@@ -510,6 +510,39 @@ function curOdo() {
   for (const l of S.tires.log) m = Math.max(m, l.odo);
   return m;
 }
+/* 走行距離の整合チェック：給油記録を基準に、日付と距離が前後と矛盾しないか */
+function refuelTrack() {
+  return [...S.refuels].sort((a, b) => a.date.localeCompare(b.date) || a.odo - b.odo).map(r => ({d: r.date, o: r.odo}));
+}
+function odoBounds(date, track) {
+  let prev = null, next = null;
+  for (const p of track) { if (p.d < date) { if (!prev || p.o >= prev.o) prev = p; } else if (p.d > date && (!next || p.o < next.o)) next = p; }
+  return {prev, next};
+}
+function odoCheck(date, odo) {
+  const {prev, next} = odoBounds(date, refuelTrack());
+  if (prev && odo < prev.o) return "距離が小さすぎます（" + jpDateY(prev.d) + " の給油時に " + fmt(prev.o) + " km）";
+  if (next && odo > next.o) return "距離が大きすぎます（" + jpDateY(next.d) + " の給油時に " + fmt(next.o) + " km）。日付か距離を確認してください";
+  return "";
+}
+/* グラフ・推定用：給油記録＋整合する整備/タイヤ記録 */
+function odoPoints() {
+  const track = refuelTrack(), raw = track.map(p => [p.d, p.o]);
+  const ok = (d, o) => { const {prev, next} = odoBounds(d, track); return !(prev && o < prev.o) && !(next && o > next.o); };
+  for (const l of S.maintLog) if (l.odo != null && ok(l.date, l.odo)) raw.push([l.date, l.odo]);
+  for (const l of S.tires.log) if (ok(l.date, l.odo)) raw.push([l.date, l.odo]);
+  raw.sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]);
+  const pts = []; let mx = 0;
+  for (const [d, o] of raw) { mx = Math.max(mx, o); const t = parseD(d).getTime(); if (pts.length && pts[pts.length - 1][0] === t) pts[pts.length - 1][1] = mx; else pts.push([t, mx]); }
+  return pts;
+}
+function odoEstimate(date) {
+  if (date === todayStr()) return curOdo();
+  const pts = odoPoints(), t = parseD(date).getTime();
+  if (!pts.length || t < pts[0][0] || t > pts[pts.length - 1][0]) return null;
+  for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [t0, o0] = pts[i - 1], [t1, o1] = pts[i]; return Math.round((o0 + (o1 - o0) * (t - t0) / ((t1 - t0) || 1)) / 10) * 10; }
+  return pts[pts.length - 1][1];
+}
 function fuelCalc() {
   const list = [...S.refuels].sort((a, b) => a.odo - b.odo || a.date.localeCompare(b.date));
   let prev = -1, accL = 0, totD = 0, totL = 0;
@@ -590,7 +623,7 @@ function dateField(id, value, label = "日付") {
   const info = h("span", {class: "date-info"});
   const opts = [["今日", 0], ["昨日", 1], ["おととい", 2]];
   const chips = opts.map(([t, n]) => h("button", {type: "button", class: "chip-sm", onclick: () => {
-    const d = new Date(); d.setDate(d.getDate() - n); input.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); upd();
+    const d = new Date(); d.setDate(d.getDate() - n); input.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); input.dispatchEvent(new Event("input"));
   }}, t));
   const upd = () => {
     const v = input.value;
@@ -602,6 +635,21 @@ function dateField(id, value, label = "日付") {
   };
   input.addEventListener("input", upd); input.addEventListener("change", upd); upd();
   return h("div", {class: "field full"}, h("label", {for: id}, label), info, input, h("div", {class: "date-chips"}, chips));
+}
+/* 距離欄：選んだ日付の推定値をワンタップで入れられる（過去日付に今の距離が入るのを防ぐ） */
+function odoField(id, value, dateId) {
+  const input = inp(id, "number", value ?? "", {step: "1", min: "0", placeholder: "km"});
+  const btn = h("button", {type: "button", class: "chip-sm", hidden: true});
+  const help = h("span", {class: "help"});
+  const upd = () => {
+    const d = document.getElementById(dateId), v = d && d.value, est = isDate(v) ? odoEstimate(v) : null;
+    btn.hidden = est == null;
+    if (est != null) { btn.textContent = (v === todayStr() ? "今の距離 " : "この日の推定 約 ") + fmt(est) + " km を入れる"; btn.onclick = () => { input.value = est; }; }
+    help.textContent = "現在の走行距離：" + fmt(curOdo()) + " km";
+  };
+  const el = h("div", {class: "field full"}, h("label", {for: id}, "走行距離（km）"), input, h("div", {class: "date-chips"}, btn), help);
+  setTimeout(() => { const d = document.getElementById(dateId); if (d) { d.addEventListener("input", upd); d.addEventListener("change", upd); } upd(); }, 0);
+  return el;
 }
 function sel(id, options, value) {
   const s = h("select", {id}); for (const [v, t] of options) { const o = h("option", {value: v}, t); if (v === value) o.selected = true; s.append(o); } return s;
@@ -638,6 +686,7 @@ function refuelForm(r) {
     let p = numIn(val("f-p"), 0, 1000), t = numIn(val("f-t"), 0, 1e6);
     if (!isDate(date) || date > todayStr()) return showErr("日付を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
+    { const bad = odoCheck(date, o); if (bad) return showErr(bad); }
     if (l == null) return showErr("給油量を入れてください（0.01〜500L）");
     if (p == null && t == null) return showErr("単価か金額を入れてください");
     if (p == null) p = Math.round(t / l * 10) / 10;
@@ -676,13 +725,14 @@ function maintPick() {
 function maintDoneForm(m) {
   const body = h("div", {class: "fields"},
     dateField("m-date", "", "実施日"),
-    field("走行距離（km）", inp("m-odo", "number", curOdo() || "", {step: "1", min: "0"})),
+    odoField("m-odo", "", "m-date"),
     field("費用（円）", inp("m-cost", "number", "", {step: "1", min: "0"}), {full: true, help: "入力すると経費にも「" + CAT[m.cat || "maint"].name + "」として追加します"}),
     field("メモ", inp("m-note", "text", "", {maxlength: "60", placeholder: "例：店名・交換した部品など"}), {full: true}));
   openSheet(m.name + " を記録", body, sheetButtons(() => {
     const date = val("m-date"), o = numIn(val("m-odo"), 0, 9999999), cost = numIn(val("m-cost"), 0, 1e8) ?? 0;
     if (!isDate(date) || date > todayStr()) return showErr("実施日を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
+    { const bad = odoCheck(date, o); if (bad) return showErr(bad); }
     const log = {id: uid(), itemId: m.id, name: m.name, date, odo: o, cost, note: str(val("m-note")), expenseId: ""};
     if (cost > 0) { const ex = {id: uid(), date, cat: m.cat || "maint", amount: cost, note: m.name}; S.expenses.push(ex); log.expenseId = ex.id; }
     S.maintLog.push(log);
@@ -699,13 +749,14 @@ function syncMaintItem(itemId) {
 function maintLogForm(l) {
   const body = h("div", {class: "fields"},
     dateField("g-date", l.date, "実施日"),
-    field("走行距離（km）", inp("g-odo", "number", l.odo ?? "", {step: "1", min: "0"})),
+    odoField("g-odo", l.odo, "g-date"),
     field("費用（円）", inp("g-cost", "number", l.cost || "", {step: "1", min: "0"}), {full: true, help: "経費のほうも一緒に更新します"}),
     field("メモ", inp("g-note", "text", l.note, {maxlength: "60"}), {full: true}));
   openSheet(l.name + " の記録を編集", body, sheetButtons(() => {
     const date = val("g-date"), o = numIn(val("g-odo"), 0, 9999999), cost = numIn(val("g-cost"), 0, 1e8) ?? 0;
     if (!isDate(date) || date > todayStr()) return showErr("実施日を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
+    { const bad = odoCheck(date, o); if (bad) return showErr(bad); }
     l.date = date; l.odo = o; l.cost = cost; l.note = str(val("g-note"));
     const ex = l.expenseId && S.expenses.find(e => e.id === l.expenseId);
     if (cost > 0 && ex) { ex.date = date; ex.amount = cost; }
@@ -763,12 +814,13 @@ function tireSwapForm() {
   const to = S.tires.mounted === "summer" ? "winter" : "summer";
   const body = h("div", {class: "fields"},
     dateField("t-date", "", "履き替えた日"),
-    field("走行距離（km）", inp("t-odo", "number", curOdo() || "", {step: "1", min: "0"})),
+    odoField("t-odo", "", "t-date"),
     field("メモ", inp("t-note", "text", "", {maxlength: "60", placeholder: "例：ガソリンスタンドで交換"}), {full: true}));
   openSheet(S.tires.sets[to].name + " に履き替え", body, sheetButtons(() => {
     const date = val("t-date"), o = numIn(val("t-odo"), 0, 9999999);
     if (!isDate(date) || date > todayStr()) return showErr("日付を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
+    { const bad = odoCheck(date, o); if (bad) return showErr(bad); }
     const from = S.tires.mounted, fs = S.tires.sets[from];
     if (o < fs.mountOdo) return showErr("前回の履き替え時（" + fmt(fs.mountOdo) + " km）より小さい値です");
     fs.km += o - fs.mountOdo;
@@ -803,13 +855,14 @@ function tireReplaceForm(k) {
   const s = S.tires.sets[k];
   const body = h("div", {class: "fields"},
     dateField("r-date", "", "交換日"),
-    field("走行距離（km）", inp("r-odo", "number", curOdo() || "", {step: "1", min: "0"})),
+    odoField("r-odo", "", "r-date"),
     field("費用（円）", inp("r-cost", "number", "", {step: "1", min: "0"}), {full: true, help: "入力すると経費にも「タイヤ」として追加します"}),
     field("メモ", inp("r-note", "text", "", {maxlength: "60", placeholder: "例：銘柄・サイズ"}), {full: true}));
   openSheet(s.name + " を新品に交換", body, sheetButtons(() => {
     const date = val("r-date"), o = numIn(val("r-odo"), 0, 9999999), cost = numIn(val("r-cost"), 0, 1e8) ?? 0;
     if (!isDate(date) || date > todayStr()) return showErr("交換日を選んでください");
     if (o == null) return showErr("走行距離を入れてください");
+    { const bad = odoCheck(date, o); if (bad) return showErr(bad); }
     s.km = 0; s.mountOdo = o; s.purchased = date;
     S.tires.log.push({id: uid(), date, odo: o, type: "replace", set: k, note: str(val("r-note"))});
     if (cost > 0) S.expenses.push({id: uid(), date, cat: "tire", amount: cost, note: s.name + " 新品交換"});
@@ -1030,14 +1083,8 @@ document.querySelectorAll(".dots").forEach(dots => {
 
 /* 月ごとの走行距離：記録の日付と距離から各月末の距離を求める（記録のない月は前後から按分） */
 function monthlyDistance(maxMonths) {
-  const raw = [];
-  for (const r of S.refuels) raw.push([r.date, r.odo]);
-  for (const l of S.maintLog) if (l.odo != null) raw.push([l.date, l.odo]);
-  for (const l of S.tires.log) raw.push([l.date, l.odo]);
-  if (!raw.length) return [];
-  raw.sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]);
-  const pts = []; let mx = 0;
-  for (const [d, o] of raw) { mx = Math.max(mx, o); const t = parseD(d).getTime(); if (pts.length && pts[pts.length - 1][0] === t) pts[pts.length - 1][1] = mx; else pts.push([t, mx]); }
+  const pts = odoPoints();
+  if (!pts.length) return [];
   const odoAt = t => {
     if (t < pts[0][0]) return null;
     for (let i = 1; i < pts.length; i++) if (t < pts[i][0]) { const [t0, o0] = pts[i - 1], [t1, o1] = pts[i]; return o0 + (o1 - o0) * (t - t0) / (t1 - t0); }
