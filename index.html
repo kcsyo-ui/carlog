@@ -54,7 +54,7 @@
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;overflow-x:hidden}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--jp);font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -68,7 +68,7 @@ button svg,button span{pointer-events:none}
 .top h1{margin:0;font-size:17px;font-weight:900;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top h1 small{font-weight:500;color:var(--ink-3);font-size:12px;margin-left:8px}
 .icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
-main{padding:4px 16px calc(var(--nav-h) + 28px)}
+main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
 .view{display:none}
 .view.on{display:block;animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -81,24 +81,11 @@ main{padding:4px 16px calc(var(--nav-h) + 28px)}
 .nav button.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--signal)}
 .nav .dot{position:absolute;top:8px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--due);color:#fff;font-size:11px;line-height:18px;font-family:var(--num)}
 
-/* wide screens: left rail, content uses the full width */
-@media (min-width:900px){
-  .nav{top:0;right:auto;width:96px;flex-direction:column;justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 76px) 0 0;border-top:0;border-right:1px solid var(--line)}
-  .nav button{flex:0 0 auto;min-height:80px;font-size:12px}
-  .nav button.on::before{top:18%;bottom:18%;left:0;right:auto;width:3px;height:auto;border-radius:0 3px 3px 0}
-  .top{padding:16px 28px 12px 124px}
-  .top h1{font-size:20px}
-  main{padding:8px 28px 40px 124px}
-}
-
 /* ---------- layout grid ---------- */
-.grid{display:grid;gap:14px;grid-template-columns:1fr}
-@media (min-width:900px){
-  .grid{grid-template-columns:repeat(12,1fr);gap:18px}
-  .s12{grid-column:span 12}.s8{grid-column:span 8}.s7{grid-column:span 7}.s6{grid-column:span 6}.s5{grid-column:span 5}.s4{grid-column:span 4}
-}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px}
-.panel h2{margin:0 0 12px;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.grid>*,.stats>*,.row>*{min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 14px}
+.panel h2{margin:0 0 12px;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .panel h2 .aside{font-size:12px;font-weight:500;color:var(--ink-3)}
 
 /* ---------- hero: odometer ---------- */
@@ -107,7 +94,7 @@ main{padding:4px 16px calc(var(--nav-h) + 28px)}
 .hero-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .hero-label{font-size:13px;color:#9aa7ac;margin-bottom:6px}
 .odo{display:flex;align-items:flex-end;gap:4px}
-.odo .d{font-family:var(--num);font-weight:600;font-size:clamp(40px,11vw,84px);line-height:1;color:var(--digit);background:#000;border:1px solid var(--panel-line);border-radius:6px;padding:4px clamp(4px,1vw,8px);min-width:.72em;text-align:center}
+.odo .d{font-family:var(--num);font-weight:600;font-size:clamp(34px,10vw,64px);line-height:1;color:var(--digit);background:#000;border:1px solid var(--panel-line);border-radius:6px;padding:4px clamp(4px,1vw,8px);min-width:.72em;text-align:center}
 .odo .d.lead{color:#5d676b}
 .odo .u{font-family:var(--num);font-size:20px;color:#9aa7ac;margin-left:6px;padding-bottom:4px}
 .hero-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
@@ -119,15 +106,14 @@ main{padding:4px 16px calc(var(--nav-h) + 28px)}
 
 /* ---------- stats ---------- */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
-@media (min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
-.stat{background:var(--surface);padding:14px 16px}
+.stat{background:var(--surface);padding:12px 12px;overflow:hidden}
 .stat .k{font-size:12px;color:var(--ink-2);font-weight:700}
-.stat .v{font-family:var(--num);font-size:34px;font-weight:600;line-height:1.1}
-.stat .v small{font-size:15px;color:var(--ink-3);margin-left:3px;font-weight:500}
-.stat .f{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{font-family:var(--num);font-size:clamp(22px,7.4vw,32px);font-weight:600;line-height:1.15;white-space:nowrap}
+.stat .v small{font-size:13px;color:var(--ink-3);margin-left:2px;font-weight:500;white-space:nowrap}
+.stat .f{font-size:11px;color:var(--ink-3);line-height:1.4}
 
 /* ---------- actions ---------- */
-.actions{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
 .btn{min-height:48px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px}
 .btn:active{transform:scale(.98)}
 .btn-go{background:var(--signal);color:var(--signal-ink);border-color:var(--signal);font-size:15px}
@@ -144,9 +130,9 @@ main{padding:4px 16px calc(var(--nav-h) + 28px)}
 .rows li:first-child .row{border-top:0}
 .row .main{flex:1;min-width:0}
 .row .t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .s{font-size:12px;color:var(--ink-3)}
+.row .s{font-size:12px;color:var(--ink-3);overflow-wrap:anywhere}
 .row .r{text-align:right;flex-shrink:0}
-.row .big{font-family:var(--num);font-size:22px;font-weight:600;line-height:1.1}
+.row .big{font-family:var(--num);font-size:20px;font-weight:600;line-height:1.1;white-space:nowrap}
 .empty{padding:22px 8px;text-align:center;color:var(--ink-2);font-size:14px}
 .empty .btn{margin-top:10px}
 .tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
@@ -163,14 +149,13 @@ main{padding:4px 16px calc(var(--nav-h) + 28px)}
 .gauge b{display:block;height:100%;border-radius:4px}
 
 /* ---------- chips ---------- */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:13px;white-space:nowrap;color:var(--ink-2)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* ---------- chart ---------- */
-.chart{position:relative;height:240px}
-@media (min-width:900px){.chart{height:300px}}
+.chart{position:relative;height:220px}
 .chart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
 .legend{display:flex;gap:14px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -182,39 +167,40 @@ main{padding:4px 16px calc(var(--nav-h) + 28px)}
 .tire.mounted{border-width:2px}
 .tire.summer.mounted{border-color:var(--summer)}
 .tire.winter.mounted{border-color:var(--winter)}
-.tire .km{font-family:var(--num);font-size:46px;font-weight:600;line-height:1}
+.tire .km{font-family:var(--num);font-size:clamp(34px,10vw,44px);font-weight:600;line-height:1}
 .tire .km small{font-size:16px;color:var(--ink-3)}
-.tire-ring{position:absolute;right:16px;top:16px}
-.tire .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tire-ring{position:absolute;right:14px;top:14px}
+.tire h2{padding-right:70px}
+.tire .btns{display:flex;gap:8px;margin-top:14px}
+.tire .btns .btn{flex:1;padding:10px 8px}
 
 /* ---------- expenses ---------- */
 .stack{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--surface-2);margin:6px 0 14px}
 .stack i{display:block;height:100%}
 .cat-list{display:grid;grid-template-columns:1fr;gap:4px}
-@media (min-width:600px){.cat-list{grid-template-columns:1fr 1fr;column-gap:24px}}
 .cat-list div{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0}
-.cat-list .amt{margin-left:auto;font-family:var(--num);font-size:16px;font-weight:600}
+.cat-list .amt{margin-left:auto;font-family:var(--num);font-size:16px;font-weight:600;white-space:nowrap}
 .cat-list .pct{width:42px;text-align:right;color:var(--ink-3);font-family:var(--num)}
 
 /* ---------- sheet (modal) ---------- */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,14,16,.55);display:none;align-items:flex-end;justify-content:center}
 .scrim.open{display:flex}
-.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
+.sheet{background:var(--surface);width:100%;max-width:640px;overflow-x:hidden;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:22px;padding-bottom:22px}}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .sheet h3{margin:0 0 16px;font-size:18px;font-weight:900}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.field{display:flex;flex-direction:column;gap:4px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field.full{grid-column:1/-1}
 .field label{font-size:12px;font-weight:700;color:var(--ink-2)}
-.field input,.field select,.field textarea{min-height:48px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface-2);padding:10px 12px;font-size:16px;width:100%}
+.field input,.field select,.field textarea{min-width:0;max-width:100%;min-height:48px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface-2);padding:10px 12px;font-size:16px;width:100%}
 .field textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--ink);background:var(--surface)}
 .field .help{font-size:11px;color:var(--ink-3)}
 .toggle{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;font-size:14px}
 .toggle input{width:22px;height:22px;accent-color:var(--ink)}
-.sheet-actions{display:flex;gap:10px;margin-top:18px}
+.sheet-actions{display:flex;gap:8px;margin-top:18px}
+.sheet-actions .btn{padding:10px 8px}
 .sheet-actions .btn{flex:1}
 .err{color:var(--due);font-size:13px;font-weight:700;min-height:20px;margin-top:8px}
 .sep{height:1px;background:var(--line);margin:18px 0}
@@ -411,8 +397,8 @@ function blankState() {
     tires: {
       mounted: "summer",
       sets: {
-        summer: {name: "夏タイヤ", purchased: "", lifeKm: 40000, km: 0, mountOdo: 0},
-        winter: {name: "冬タイヤ", purchased: "", lifeKm: 30000, km: 0, mountOdo: 0}
+        summer: {name: "夏タイヤ", note: "", purchased: "", lifeKm: 40000, km: 0, mountOdo: 0},
+        winter: {name: "冬タイヤ", note: "", purchased: "", lifeKm: 30000, km: 0, mountOdo: 0}
       },
       log: []
     },
@@ -440,7 +426,7 @@ function normalize(raw) {
     for (const k of ["summer", "winter"]) {
       const s = raw.tires.sets && raw.tires.sets[k];
       if (s) b.tires.sets[k] = {
-        name: str(s.name, 30) || b.tires.sets[k].name, purchased: isDate(s.purchased) ? s.purchased : "",
+        name: str(s.name, 30) || b.tires.sets[k].name, note: str(s.note), purchased: isDate(s.purchased) ? s.purchased : "",
         lifeKm: numIn(s.lifeKm, 1000, 200000) ?? b.tires.sets[k].lifeKm, km: numIn(s.km, 0, ODO) ?? 0, mountOdo: numIn(s.mountOdo, 0, ODO) ?? 0
       };
     }
@@ -451,7 +437,7 @@ function normalize(raw) {
   }
   if (Array.isArray(raw.maint)) b.maint = arr(raw.maint, 100).map(m => m && str(m.name, 30) ? {
     id: str(m.id, 30) || uid(), name: str(m.name, 30), intKm: numIn(m.intKm, 0, 500000) ?? 0, intMonths: numIn(m.intMonths, 0, 240) ?? 0,
-    lastDate: isDate(m.lastDate) ? m.lastDate : "", lastOdo: numIn(m.lastOdo, 0, ODO)
+    lastDate: isDate(m.lastDate) ? m.lastDate : "", lastOdo: numIn(m.lastOdo, 0, ODO), note: str(m.note)
   } : null).filter(Boolean);
   b.maintLog = arr(raw.maintLog, 3000).map(l => l && isDate(l.date) ? {
     id: str(l.id, 30) || uid(), itemId: str(l.itemId, 30), name: str(l.name, 30), date: l.date,
@@ -609,7 +595,7 @@ function expenseForm(e) {
     field("日付", inp("e-date", "date", e ? e.date : todayStr())),
     field("分類", sel("e-cat", CATS.filter(c => c.id !== "fuel").map(c => [c.id, c.name]), e ? e.cat : "maint")),
     field("金額（円）", inp("e-amt", "number", e ? e.amount : "", {step: "1", min: "0"}), {full: true}),
-    field("内容", inp("e-note", "text", e ? e.note : "", {maxlength: "60", placeholder: "例：自動車保険（年払い）"}), {full: true}));
+    field("メモ", inp("e-note", "text", e ? e.note : "", {maxlength: "60", placeholder: "例：自動車保険（年払い）"}), {full: true}));
   openSheet(e ? "経費を編集" : "経費を追加", body, sheetButtons(() => {
     const date = val("e-date"), amt = numIn(val("e-amt"), 0, 1e8), cat = val("e-cat");
     if (!isDate(date)) return showErr("日付を入れてください");
@@ -647,13 +633,56 @@ function maintDoneForm(m) {
     closeSheet(); commit(m.name + " を記録しました");
   }, "記録する"));
 }
+function syncMaintItem(itemId) {
+  const it = S.maint.find(x => x.id === itemId); if (!it) return;
+  const last = S.maintLog.filter(x => x.itemId === itemId).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (last) { it.lastDate = last.date; it.lastOdo = last.odo; }
+}
+function maintLogForm(l) {
+  const body = h("div", {class: "fields"},
+    field("実施日", inp("g-date", "date", l.date)),
+    field("走行距離（km）", inp("g-odo", "number", l.odo ?? "", {step: "1", min: "0"})),
+    field("費用（円）", inp("g-cost", "number", l.cost || "", {step: "1", min: "0"}), {full: true, help: "経費の「整備」も一緒に更新します"}),
+    field("メモ", inp("g-note", "text", l.note, {maxlength: "60"}), {full: true}));
+  openSheet(l.name + " の記録を編集", body, sheetButtons(() => {
+    const date = val("g-date"), o = numIn(val("g-odo"), 0, 9999999), cost = numIn(val("g-cost"), 0, 1e8) ?? 0;
+    if (!isDate(date)) return showErr("実施日を入れてください");
+    if (o == null) return showErr("走行距離を入れてください");
+    l.date = date; l.odo = o; l.cost = cost; l.note = str(val("g-note"));
+    const ex = l.expenseId && S.expenses.find(e => e.id === l.expenseId);
+    if (cost > 0 && ex) { ex.date = date; ex.amount = cost; }
+    else if (cost > 0) { const n = {id: uid(), date, cat: "maint", amount: cost, note: l.name}; S.expenses.push(n); l.expenseId = n.id; }
+    else if (ex) { S.expenses = S.expenses.filter(e => e.id !== ex.id); l.expenseId = ""; }
+    syncMaintItem(l.itemId);
+    closeSheet(); commit("整備記録を更新しました");
+  }, "更新する", () => confirmSheet("整備記録を削除", jpDateY(l.date) + " の「" + l.name + "」を削除します。" + (l.expenseId ? "経費の記録も削除します。" : ""), "削除する", () => {
+    S.maintLog = S.maintLog.filter(x => x.id !== l.id);
+    if (l.expenseId) S.expenses = S.expenses.filter(e => e.id !== l.expenseId);
+    const it = S.maint.find(x => x.id === l.itemId);
+    if (it) { const prev = S.maintLog.filter(x => x.itemId === it.id).sort((a, b) => b.date.localeCompare(a.date))[0]; it.lastDate = prev ? prev.date : ""; it.lastOdo = prev ? prev.odo : null; }
+    commit("削除しました");
+  })));
+}
+function tireLogForm(l) {
+  const body = h("div", {class: "fields"},
+    field("日付", inp("u-date", "date", l.date)),
+    field("走行距離（km）", inp("u-odo", "number", l.odo, {readonly: true}), {help: "距離は計算に使うため変更できません"}),
+    field("メモ", inp("u-note", "text", l.note, {maxlength: "60"}), {full: true}));
+  openSheet((l.type === "swap" ? "履き替え" : "新品交換") + "の記録を編集", body, sheetButtons(() => {
+    const date = val("u-date");
+    if (!isDate(date)) return showErr("日付を入れてください");
+    l.date = date; l.note = str(val("u-note"));
+    closeSheet(); commit("記録を更新しました");
+  }, "更新する"));
+}
 function maintItemForm(m) {
   const body = h("div", {class: "fields"},
     field("項目名", inp("i-name", "text", m ? m.name : "", {maxlength: "30"}), {full: true}),
     field("距離の間隔（km）", inp("i-km", "number", m && m.intKm ? m.intKm : "", {step: "1", min: "0"}), {help: "空欄なら距離では判定しません"}),
     field("期間の間隔（か月）", inp("i-mo", "number", m && m.intMonths ? m.intMonths : "", {step: "1", min: "0"}), {help: "空欄なら期間では判定しません"}),
     field("前回の実施日", inp("i-ld", "date", m ? m.lastDate : "")),
-    field("前回の走行距離（km）", inp("i-lo", "number", m && m.lastOdo != null ? m.lastOdo : "", {step: "1", min: "0"})));
+    field("前回の走行距離（km）", inp("i-lo", "number", m && m.lastOdo != null ? m.lastOdo : "", {step: "1", min: "0"})),
+    field("メモ", inp("i-note", "text", m ? m.note : "", {maxlength: "60", placeholder: "例：0W-20・4L"}), {full: true}));
   openSheet(m ? "整備項目を編集" : "整備項目を追加", body, sheetButtons(() => {
     const name = str(val("i-name"), 30), km = val("i-km") === "" ? 0 : numIn(val("i-km"), 0, 500000), mo = val("i-mo") === "" ? 0 : numIn(val("i-mo"), 0, 240);
     const ld = val("i-ld"), lo = val("i-lo") === "" ? null : numIn(val("i-lo"), 0, 9999999);
@@ -662,7 +691,7 @@ function maintItemForm(m) {
     if (!km && !mo) return showErr("距離か期間の間隔を入れてください");
     if (ld && !isDate(ld)) return showErr("日付が正しくありません");
     if (val("i-lo") !== "" && lo == null) return showErr("走行距離が正しくありません");
-    const rec = {id: m ? m.id : uid(), name, intKm: km, intMonths: mo, lastDate: ld, lastOdo: lo};
+    const rec = {id: m ? m.id : uid(), name, intKm: km, intMonths: mo, lastDate: ld, lastOdo: lo, note: str(val("i-note"))};
     if (m) S.maint = S.maint.map(x => x.id === m.id ? rec : x); else S.maint.push(rec);
     closeSheet(); commit(m ? "整備項目を更新しました" : "整備項目を追加しました");
   }, m ? "更新する" : "追加する", m ? () => confirmSheet("整備項目を削除", "「" + m.name + "」を削除します。履歴は残ります。", "削除する", () => { S.maint = S.maint.filter(x => x.id !== m.id); commit("削除しました"); }) : null));
@@ -690,6 +719,7 @@ function tireSetForm(k) {
   const s = S.tires.sets[k];
   const body = h("div", {class: "fields"},
     field("呼び名", inp("s-name", "text", s.name, {maxlength: "30"}), {full: true}),
+    field("メモ", inp("s-note", "text", s.note, {maxlength: "60", placeholder: "例：銘柄・サイズ・保管場所"}), {full: true}),
     field("購入日", inp("s-pur", "date", s.purchased)),
     field("交換目安（km）", inp("s-life", "number", s.lifeKm, {step: "1", min: "1000"})),
     field("これまでの走行距離（km）", inp("s-km", "number", Math.round(tireKm(k)), {step: "1", min: "0"}), {full: true, help: "記録を始める前に走った分もここで合わせられます"}),
@@ -702,7 +732,7 @@ function tireSetForm(k) {
     if (pur && !isDate(pur)) return showErr("購入日が正しくありません");
     if (life == null) return showErr("交換目安は1,000km以上で入れてください");
     if (km == null) return showErr("走行距離を入れてください");
-    s.name = name; s.purchased = pur; s.lifeKm = life;
+    s.name = name; s.note = str(val("s-note")); s.purchased = pur; s.lifeKm = life;
     if (S.tires.mounted === k) { s.km = km; s.mountOdo = curOdo(); } else s.km = km;
     closeSheet(); commit("タイヤの設定を保存しました");
   }));
@@ -901,7 +931,7 @@ function render() {
   const dueN = ms2.filter(x => x.st.state === "due").length;
   const dot = $("#maintDot"); dot.hidden = !dueN; dot.textContent = dueN;
   const maintRow = ({m, st}, onTap) => h("li", null, h("button", {class: "row", onclick: onTap},
-    h("div", {class: "main"}, h("div", {class: "t"}, m.name), h("div", {class: "s"}, remainText(m, st)),
+    h("div", {class: "main"}, h("div", {class: "t"}, m.name), h("div", {class: "s"}, remainText(m, st) + (m.note ? "・" + m.note : "")),
       st.state !== "none" ? h("div", {class: "gauge"}, h("b", {style: "width:" + Math.min(100, Math.max(3, st.used * 100)).toFixed(0) + "%;background:var(--" + (st.state === "ok" ? "ok" : st.state) + ")"})) : null),
     h("div", {class: "r"}, statusTag(st))));
   const top = ms2.slice(0, 4);
@@ -910,13 +940,7 @@ function render() {
     h("div", {style: "flex:1;min-width:0"}, maintRow(x, () => maintDoneForm(x.m)).firstChild),
     h("button", {class: "icon-btn", "aria-label": x.m.name + " を編集", onclick: () => maintItemForm(x.m)}, "✎"))) : [h("li", {class: "empty"}, "整備項目を追加してください")]));
   const logs = [...S.maintLog].sort((a, b) => b.date.localeCompare(a.date));
-  $("#maintLog").replaceChildren(...(logs.length ? logs.slice(0, 100).map(l => h("li", null, h("button", {class: "row", onclick: () => confirmSheet("整備記録を削除", jpDateY(l.date) + " の「" + l.name + "」を削除します。" + (l.expenseId ? "経費の記録も削除します。" : ""), "削除する", () => {
-      S.maintLog = S.maintLog.filter(x => x.id !== l.id);
-      if (l.expenseId) S.expenses = S.expenses.filter(e => e.id !== l.expenseId);
-      const it = S.maint.find(x => x.id === l.itemId);
-      if (it) { const prev = S.maintLog.filter(x => x.itemId === it.id).sort((a, b) => b.date.localeCompare(a.date))[0]; it.lastDate = prev ? prev.date : ""; it.lastOdo = prev ? prev.odo : null; }
-      commit("削除しました");
-    })},
+  $("#maintLog").replaceChildren(...(logs.length ? logs.slice(0, 100).map(l => h("li", null, h("button", {class: "row", onclick: () => maintLogForm(l)},
     h("div", {class: "main"}, h("div", {class: "t"}, l.name), h("div", {class: "s"}, jpDateY(l.date) + "・" + fmt(l.odo) + " km" + (l.note ? "・" + l.note : ""))),
     h("div", {class: "r"}, h("div", {class: "big"}, l.cost ? yen(l.cost) : "")))))
     : [h("li", {class: "empty"}, "整備を記録すると、ここに履歴が残ります")]));
@@ -950,6 +974,7 @@ function render() {
     document.getElementById(k === "summer" ? "tireSummer" : "tireWinter").replaceChildren(h("div", {class: "tire " + k + (on ? " mounted" : "")}, ring,
       h("div", null, h("span", {class: "tag " + k}, k === "summer" ? "☀ 夏" : "❄ 冬"), " ", on ? h("span", {class: "tag ok"}, "装着中") : h("span", {class: "tag none"}, "保管中")),
       h("h2", {style: "margin:10px 0 2px;font-size:18px;font-weight:900"}, s.name),
+      s.note ? h("div", {class: "note"}, s.note) : null,
       h("div", {class: "km"}, fmt(km), h("small", null, " / " + fmt(s.lifeKm) + " km")),
       h("div", {class: "s note"}, (ratio >= 1 ? "交換目安を超えています" : "交換目安まであと " + fmt(s.lifeKm - km) + " km") + (age != null ? "・使用 " + fmt(age, 1) + " 年" : "")),
       h("div", {class: "btns"},
@@ -957,7 +982,7 @@ function render() {
         h("button", {class: "btn", onclick: () => tireSetForm(k)}, "設定・新品交換"))));
   }
   const tl = [...S.tires.log].sort((a, b) => b.date.localeCompare(a.date));
-  $("#tireLog").replaceChildren(...(tl.length ? tl.slice(0, 100).map(l => h("li", null, h("div", {class: "row"},
+  $("#tireLog").replaceChildren(...(tl.length ? tl.slice(0, 100).map(l => h("li", null, h("button", {class: "row", onclick: () => tireLogForm(l)},
     h("div", {class: "main"}, h("div", {class: "t"}, l.type === "swap" ? S.tires.sets[l.set].name + " に履き替え" : S.tires.sets[l.set].name + " を新品に交換"),
       h("div", {class: "s"}, jpDateY(l.date) + "・" + fmt(l.odo) + " km" + (l.note ? "・" + l.note : ""))),
     h("span", {class: "tag " + l.set}, l.set === "summer" ? "☀" : "❄")))) : [h("li", {class: "empty"}, "履き替えを記録すると、ここに履歴が残ります")]));
@@ -996,6 +1021,11 @@ function render() {
 
   /* charts (visible only) */
   const pts = F.series.slice(-12), ptsAll = F.series.slice(-24);
+  /* 大きな数字は枠に収まるよう文字を縮める */
+  requestAnimationFrame(() => document.querySelectorAll(".stat .v").forEach(el => {
+    el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth && fs > 14) { fs -= 1; el.style.fontSize = fs + "px"; }
+  }));
   requestAnimationFrame(() => { drawChart("homeChart", "homeReadout", pts); drawChart("fuelChart", "fuelReadout", ptsAll); });
 }
 
