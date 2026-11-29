@@ -1,5 +1,5 @@
 /* CARlog オフライン用。アプリを更新したら VERSION の数字を上げる */
-const VERSION = "carlog-v4";
+const VERSION = "carlog-v5";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

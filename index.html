@@ -302,7 +302,7 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
         <div class="dots" data-slides="fuelSlides"><button class="on" aria-label="燃費グラフ"></button><button aria-label="走行距離グラフ"></button></div>
       </div>
       <div class="panel s12">
-        <h2>給油履歴<button class="btn btn-go btn-sm" data-act="refuel-add">＋ 給油を記録</button></h2>
+        <h2>給油履歴<span style="display:flex;gap:6px"><button class="btn btn-sm" data-act="csv">CSV取込</button><button class="btn btn-go btn-sm" data-act="refuel-add">＋ 給油を記録</button></span></h2>
         <ul class="rows" id="fuelList"></ul>
       </div>
     </div>
@@ -374,6 +374,7 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
    - 外部との通信は一切なし（CSPで通信先を自分自身に限定。記録は端末内のみ）
    ===================================================================== */
 const LS_KEY = "carlog.v2";
+const APP_VER = "1.5";
 const CATS = [
   {id:"fuel",   name:"燃料",       color:"#f2b705"},
   {id:"maint",  name:"整備",       color:"#1f6f78"},
@@ -422,7 +423,7 @@ const str = (v, max = 60) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u
 function blankState() {
   return {
     v: 2, updatedAt: 0,
-    car: {name: "マイカー", initOdo: 0},
+    car: {name: "マイカー", model: "", note: "", initOdo: 0},
     settings: {theme: "auto"},
     backup: {at: 0, count: 0},
     refuels: [],
@@ -445,7 +446,7 @@ function normalize(raw) {
   if (!raw || typeof raw !== "object") return b;
   const ODO = 9999999;
   b.updatedAt = numIn(raw.updatedAt, 0, 9e15) || 0;
-  if (raw.car) { b.car.name = str(raw.car.name, 40) || b.car.name; b.car.initOdo = numIn(raw.car.initOdo, 0, ODO) ?? 0; }
+  if (raw.car) { b.car.name = str(raw.car.name, 40) || b.car.name; b.car.model = str(raw.car.model, 40); b.car.note = typeof raw.car.note === "string" ? raw.car.note.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").slice(0, 300) : ""; b.car.initOdo = numIn(raw.car.initOdo, 0, ODO) ?? 0; }
   if (raw.settings && ["auto", "light", "dark"].includes(raw.settings.theme)) b.settings.theme = raw.settings.theme;
   if (raw.backup) { b.backup.at = numIn(raw.backup.at, 0, 9e15) || 0; b.backup.count = numIn(raw.backup.count, 0, 1e6) || 0; }
   const arr = (a, max) => Array.isArray(a) ? a.slice(0, max) : [];
@@ -814,7 +815,9 @@ function tireReplaceForm(k) {
 /* ---------- settings / backup ---------- */
 function settingsSheet() {
   const body = h("div", {class: "fields"},
-    field("車の名前", inp("c-name", "text", S.car.name, {maxlength: "40"}), {full: true}),
+    field("車名", inp("c-name", "text", S.car.name, {maxlength: "40", placeholder: "例：プリウス"}), {full: true}),
+    field("型式", inp("c-model", "text", S.car.model, {maxlength: "40", placeholder: "例：6AA-MXWH60", autocapitalize: "characters"}), {full: true, help: "車検証の「型式」欄。部品を買うときに便利です"}),
+    field("メモ", h("textarea", {id: "c-note", maxlength: "300", rows: "3", placeholder: "例：グレード、色、タイヤサイズ、保険の連絡先など", style: "font-family:inherit;font-size:16px;min-height:96px"}, S.car.note), {full: true}),
     field("記録開始時の走行距離（km）", inp("c-odo", "number", S.car.initOdo || "", {step: "1", min: "0"}), {full: true, help: "給油や整備の記録がまだない時の現在値として使います"}),
     field("表示", sel("c-theme", [["auto", "端末に合わせる"], ["light", "ライト"], ["dark", "ダーク"]], S.settings.theme), {full: true}),
     h("div", {class: "full", style: "grid-column:1/-1"},
@@ -825,16 +828,89 @@ function settingsSheet() {
         h("button", {class: "btn", onclick: exportData}, "バックアップを保存"),
         h("button", {class: "btn", onclick: importSheet}, "バックアップから復元")),
       h("div", {class: "sheet-actions", style: "margin-top:10px"},
-        h("button", {class: "btn btn-danger", onclick: () => confirmSheet("すべての記録を消去", "給油・タイヤ・整備・経費の記録をすべて消去します。元に戻せません。先にバックアップを保存してください。", "消去する", () => { const t = S.settings.theme; S = blankState(); S.settings.theme = t; commit("すべて消去しました"); })}, "すべての記録を消去"))));
+        h("button", {class: "btn", onclick: csvSheet}, "給油記録をCSVで取り込む")),
+      h("div", {class: "sheet-actions", style: "margin-top:10px"},
+        h("button", {class: "btn btn-danger", onclick: () => confirmSheet("すべての記録を消去", "給油・タイヤ・整備・経費の記録をすべて消去します。元に戻せません。先にバックアップを保存してください。", "消去する", () => { const t = S.settings.theme; S = blankState(); S.settings.theme = t; commit("すべて消去しました"); })}, "すべての記録を消去")),
+      h("p", {class: "note", style: "text-align:center;margin-top:16px"}, "CARlog バージョン " + APP_VER)));
   openSheet("設定", body, sheetButtons(() => {
     const name = str(val("c-name"), 40), o = val("c-odo") === "" ? 0 : numIn(val("c-odo"), 0, 9999999), th = val("c-theme");
-    if (!name) return showErr("車の名前を入れてください");
+    if (!name) return showErr("車名を入れてください");
     if (o == null) return showErr("走行距離が正しくありません");
     const s = S.tires.sets[S.tires.mounted];
     if (!S.refuels.length && !S.maintLog.length && !S.tires.log.length && s.mountOdo === (S.car.initOdo || 0)) s.mountOdo = o;
-    S.car.name = name; S.car.initOdo = o; S.settings.theme = ["auto", "light", "dark"].includes(th) ? th : "auto";
+    S.car.name = name; S.car.model = str(val("c-model"), 40); S.car.note = String(document.getElementById("c-note").value).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").replace(/\r/g, "").trim().slice(0, 300); S.car.initOdo = o; S.settings.theme = ["auto", "light", "dark"].includes(th) ? th : "auto";
     closeSheet(); commit("設定を保存しました");
   }));
+}
+/* ---------- CSV取込（給油年月,オドメーター,給油量,支払額） ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === "," || c === "\t") { row.push(cur); cur = ""; }
+    else if (c === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
+    else if (c !== "\r") cur += c;
+    if (rows.length > 5000) break;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+const toHalf = t => String(t).replace(/[０-９．，／－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+function csvNum(t) { const v = toHalf(t).replace(/[¥￥円,\sLlｌkmＫＭ]/g, ""); return v === "" ? null : Number(v); }
+function csvDate(t) {
+  const v = toHalf(t).trim().replace(/[年月\/\.]/g, "-").replace(/日/g, "").replace(/-+$/, "");
+  const m = v.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if (!m) return null;
+  const d = m[1] + "-" + pad(m[2]) + "-" + pad(m[3] || 1);
+  return isDate(d) && parseD(d).getMonth() + 1 === Number(m[2]) ? d : null;
+}
+function csvSheet() {
+  let parsed = [];
+  const file = h("input", {id: "csv-file", type: "file", accept: ".csv,.txt,text/csv,text/plain"});
+  const ta = h("textarea", {id: "csv-text", placeholder: "給油年月,オドメーター,給油量,支払額\n2024/05/03,41740,32.5,5850\n2024/06,42310,30.1,5420"});
+  const full = inp("csv-full", "checkbox", "", {checked: true});
+  const result = h("div", {class: "note", style: "font-size:13px"});
+  const preview = () => {
+    const rows = parseCSV(ta.value.trim()); const ok = [], bad = []; let dup = 0;
+    const known = new Set(S.refuels.map(r => r.date + "|" + r.odo));
+    rows.forEach((r, i) => {
+      if (!r.length || r.every(c => !String(c).trim())) return;
+      const date = csvDate(r[0] || ""), odo = csvNum(r[1] ?? ""), l = csvNum(r[2] ?? ""), tot = csvNum(r[3] ?? "");
+      if (i === 0 && (date == null || odo == null || isNaN(odo))) return;           /* 見出し行は飛ばす */
+      const why = !date ? "日付" : date > todayStr() ? "未来の日付" : !(odo >= 0 && odo <= 9999999) ? "オドメーター" : !(l > 0 && l <= 500) ? "給油量" : !(tot >= 0 && tot <= 1e6) ? "支払額" : "";
+      if (why) return bad.push((i + 1) + "行目（" + why + "）");
+      if (known.has(date + "|" + odo)) { dup++; return; }
+      known.add(date + "|" + odo);
+      ok.push({date, odo, liters: l, total: Math.round(tot), price: Math.round(tot / l * 10) / 10});
+    });
+    parsed = ok;
+    result.replaceChildren(
+      h("b", {style: "color:var(--ink);font-size:15px"}, "取り込める記録：" + ok.length + " 件"),
+      dup ? h("div", null, "登録済みと同じ日付・距離の " + dup + " 件は飛ばします") : "",
+      bad.length ? h("div", {style: "color:var(--due)"}, "読めなかった行：" + bad.slice(0, 8).join("、") + (bad.length > 8 ? " ほか" + (bad.length - 8) + "件" : "")) : "");
+  };
+  file.addEventListener("change", async () => {
+    const f = file.files[0]; if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { result.textContent = "ファイルが大きすぎます（2MBまで）"; return; }
+    const buf = await f.arrayBuffer();
+    let text; try { text = new TextDecoder("utf-8", {fatal: true}).decode(buf); } catch (e) { text = new TextDecoder("shift_jis").decode(buf); }   /* Excel保存のCSV（Shift_JIS）にも対応 */
+    ta.value = text.replace(/^\uFEFF/, ""); preview();
+  });
+  ta.addEventListener("input", preview);
+  openSheet("給油記録をCSVで取り込む", h("div", {class: "fields"},
+      h("div", {class: "note full", style: "grid-column:1/-1;font-size:13px"}, "列の順番：給油年月, オドメーター, 給油量, 支払額", h("br"), "1行目の見出しはあってもなくても大丈夫です。年月だけ（2024/06）の場合は1日として登録します。Excelで「CSV」形式で保存したファイルも読めます。"),
+      field("ファイルを選ぶ", file, {full: true}),
+      field("または貼り付け", ta, {full: true}),
+      h("label", {class: "toggle", style: "grid-column:1/-1"}, full, "すべて満タン給油として取り込む（燃費を計算します）"),
+      h("div", {style: "grid-column:1/-1"}, result)),
+    sheetButtons(() => {
+      if (!parsed.length) return showErr("取り込める記録がありません");
+      const isFull = document.getElementById("csv-full").checked;
+      for (const r of parsed) S.refuels.push({id: uid(), date: r.date, odo: r.odo, liters: r.liters, price: r.price, total: r.total, full: isFull, note: "CSV取込"});
+      const n = parsed.length; closeSheet(); commit(n + " 件の給油記録を取り込みました");
+    }, "取り込む"));
 }
 async function exportData() {
   const json = JSON.stringify(S, null, 1);
@@ -992,7 +1068,7 @@ function remainText(m, st) {
 function render() {
   const t = S.settings.theme; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
   const odo = curOdo(), F = fuelCalc();
-  $("#carTitle").textContent = S.car.name;
+  $("#carTitle").replaceChildren(S.car.name, S.car.model ? h("small", null, S.car.model) : "");
   document.title = S.car.name + " - CARlog";
 
   /* odometer */
@@ -1153,7 +1229,7 @@ function go(t) {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-tab],[data-act]"); if (!b) return;
   if (b.dataset.tab) return go(b.dataset.tab);
-  ({"refuel-add": () => refuelForm(), "expense-add": () => expenseForm(), "maint-pick": maintPick, "maint-item-add": () => maintItemForm()})[b.dataset.act]?.();
+  ({"refuel-add": () => refuelForm(), "expense-add": () => expenseForm(), "maint-pick": maintPick, "maint-item-add": () => maintItemForm(), "csv": csvSheet})[b.dataset.act]?.();
 });
 $("#btnSettings").addEventListener("click", settingsSheet);
 let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
