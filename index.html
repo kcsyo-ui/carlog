@@ -164,6 +164,8 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
 .dots button{width:28px;height:28px;border:0;background:none;padding:0;display:grid;place-items:center}
 .dots button::after{content:"";width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}
 .dots button.on::after{width:22px;background:var(--ink)}
+.range-chips{margin-bottom:4px}
+.range-chips .chip{min-height:36px;padding:4px 14px}
 .date-chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .chip-sm{min-height:38px;padding:4px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:700;color:var(--ink-2)}
 .chip-sm.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -261,6 +263,7 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
         <button class="btn btn-stack" data-act="expense-add"><b>¥</b>経費</button>
       </div>
       <div class="panel s7">
+        <div class="chips range-chips" aria-label="グラフの期間"></div>
         <div class="slides" id="homeSlides">
           <div class="slide">
             <h2>燃費とガソリン単価<span class="legend"><span><i class="sw" style="background:var(--teal)"></i>燃費</span><span><i class="sw" style="background:var(--signal)"></i>単価</span></span></h2>
@@ -287,6 +290,7 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
     <div class="grid">
       <div class="s12 stats" id="fuelStats"></div>
       <div class="panel s12">
+        <div class="chips range-chips" aria-label="グラフの期間"></div>
         <div class="slides" id="fuelSlides">
           <div class="slide">
             <h2>燃費とガソリン単価<span class="legend"><span><i class="sw" style="background:var(--teal)"></i>燃費</span><span><i class="sw" style="background:var(--signal)"></i>単価</span></span></h2>
@@ -374,7 +378,7 @@ main{padding:4px 12px calc(var(--nav-h) + 24px);max-width:640px;margin:0 auto}
    - 外部との通信は一切なし（CSPで通信先を自分自身に限定。記録は端末内のみ）
    ===================================================================== */
 const LS_KEY = "carlog.v2";
-const APP_VER = "1.5";
+const APP_VER = "1.6";
 const CATS = [
   {id:"fuel",   name:"燃料",       color:"#f2b705"},
   {id:"maint",  name:"整備",       color:"#1f6f78"},
@@ -424,7 +428,7 @@ function blankState() {
   return {
     v: 2, updatedAt: 0,
     car: {name: "マイカー", model: "", note: "", initOdo: 0},
-    settings: {theme: "auto"},
+    settings: {theme: "auto", range: 1},
     backup: {at: 0, count: 0},
     refuels: [],
     tires: {
@@ -448,6 +452,7 @@ function normalize(raw) {
   b.updatedAt = numIn(raw.updatedAt, 0, 9e15) || 0;
   if (raw.car) { b.car.name = str(raw.car.name, 40) || b.car.name; b.car.model = str(raw.car.model, 40); b.car.note = typeof raw.car.note === "string" ? raw.car.note.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").slice(0, 300) : ""; b.car.initOdo = numIn(raw.car.initOdo, 0, ODO) ?? 0; }
   if (raw.settings && ["auto", "light", "dark"].includes(raw.settings.theme)) b.settings.theme = raw.settings.theme;
+  if (raw.settings && [0, 1, 2, 3, 5].includes(raw.settings.range)) b.settings.range = raw.settings.range;
   if (raw.backup) { b.backup.at = numIn(raw.backup.at, 0, 9e15) || 0; b.backup.count = numIn(raw.backup.count, 0, 1e6) || 0; }
   const arr = (a, max) => Array.isArray(a) ? a.slice(0, max) : [];
   b.refuels = arr(raw.refuels, 5000).map(r => r && isDate(r.date) && numIn(r.odo, 0, ODO) != null && numIn(r.liters, 0.01, 500) != null ? {
@@ -984,8 +989,8 @@ function drawCombo(id, readoutId, d) {
     g.textAlign = "right"; g.fillText(fmt(bMax * i / 4, d.barDigits || 0), L - 5, y + 4);
     if (la) { g.textAlign = "left"; g.fillText(fmt(la.lo + (la.hi - la.lo) * i / 4), W - R + 5, y + 4); }
   }
-  const step = iw / pts.length, bw = Math.min(30, step * .6), sel = charts[id].sel;
-  const every = Math.ceil(pts.length / Math.max(1, Math.floor(iw / 34)));
+  const step = iw / pts.length, bw = Math.max(1, Math.min(30, step * .6)), sel = charts[id].sel;
+  const every = Math.ceil(pts.length / Math.max(1, Math.floor(iw / 42)));
   pts.forEach((p, i) => {
     const x = L + step * i + step / 2, bh = ih * Math.max(0, p.bar) / bMax;
     charts[id].xs.push(x);
@@ -1000,7 +1005,7 @@ function drawCombo(id, readoutId, d) {
     let on = false;
     pts.forEach((p, i) => { if (!(p.line > 0)) return; const x = charts[id].xs[i], y = py(p.line); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
     g.stroke();
-    pts.forEach((p, i) => { if (!(p.line > 0)) return; g.fillStyle = C("--surface"); g.strokeStyle = C(d.lineColor); g.beginPath(); g.arc(charts[id].xs[i], py(p.line), i === sel ? 5 : 3, 0, 7); g.fill(); g.stroke(); });
+    pts.forEach((p, i) => { if (!(p.line > 0)) return; g.fillStyle = C("--surface"); g.strokeStyle = C(d.lineColor); g.beginPath(); if (pts.length > 40 && i !== sel) return; g.arc(charts[id].xs[i], py(p.line), i === sel ? 5 : 3, 0, 7); g.fill(); g.stroke(); });
   }
   showReadout(id);
 }
@@ -1195,14 +1200,24 @@ function render() {
     h("div", {class: "r"}, h("div", {class: "big"}, yen(e.amount)))))) : [h("li", {class: "empty"}, "経費を追加すると、ここに表示されます")]));
 
   /* charts (visible only) */
-  const pts = F.series.slice(-12), ptsAll = F.series.slice(-24);
+  /* グラフの期間（1・2・3・5年・全期間） */
+  const RANGES = [[1, "1年"], [2, "2年"], [3, "3年"], [5, "5年"], [0, "全期間"]], rg = S.settings.range;
+  document.querySelectorAll(".range-chips").forEach(box => box.replaceChildren(...RANGES.map(([v, t]) =>
+    h("button", {class: "chip" + (rg === v ? " on" : ""), "aria-pressed": rg === v ? "true" : "false", onclick: () => {
+      S.settings.range = v; try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+      Object.keys(charts).forEach(k => delete charts[k]); render();
+    }}, t))));
+  const cut = (() => { if (!rg) return ""; const d = new Date(); d.setFullYear(d.getFullYear() - rg); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); })();
+  const pts = F.series.filter(p => !cut || p.date >= cut), ptsAll = pts;
+  const spansYears = list => list.length > 1 && list[0].date.slice(0, 4) !== list[list.length - 1].date.slice(0, 4);
+  const ymLabel = (y, m) => "'" + String(y).slice(2) + "/" + m;
   /* 大きな数字は枠に収まるよう文字を縮める */
   requestAnimationFrame(() => document.querySelectorAll(".stat .v").forEach(el => {
     el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize);
     while (el.scrollWidth > el.clientWidth && fs > 14) { fs -= 1; el.style.fontSize = fs + "px"; }
   }));
   const fuelData = list => ({
-    pts: list.map(p => ({label: jpDate(p.date), bar: p.kmpl, line: p.price, p})), barColor: "--teal", lineColor: "--signal", barDigits: 0,
+    pts: list.map(p => ({label: spansYears(list) ? ymLabel(p.date.slice(0, 4), Number(p.date.slice(5, 7))) : jpDate(p.date), bar: p.kmpl, line: p.price, p})), barColor: "--teal", lineColor: "--signal", barDigits: 0,
     empty: "満タン給油を2回記録すると燃費が表示されます",
     readout: ({p}) => [jpDateY(p.date) + "　燃費 ", h("b", null, fmt(p.kmpl, 1)), " km/L　単価 ", h("b", null, p.price ? fmt(p.price, 1) : "--"), " 円/L"]
   });
@@ -1211,10 +1226,11 @@ function render() {
     empty: "給油や整備を記録すると表示されます",
     readout: q => [q.y + "年" + (q.m + 1) + "月　走行 ", h("b", null, fmt(q.bar)), " km　累計 ", h("b", null, fmt(q.line)), " km"]
   });
-  const md = monthlyDistance(24);
+  const md0 = monthlyDistance(rg ? rg * 12 : Infinity);
+  const md = md0.map(q => Object.assign({}, q, {label: md0.length > 12 && md0[0].y !== md0[md0.length - 1].y ? ymLabel(q.y, q.m + 1) : q.label}));
   requestAnimationFrame(() => {
     drawCombo("homeChart", "homeReadout", fuelData(pts)); drawCombo("fuelChart", "fuelReadout", fuelData(ptsAll));
-    drawCombo("homeDist", "homeDistReadout", distData(md.slice(-12))); drawCombo("fuelDist", "fuelDistReadout", distData(md));
+    drawCombo("homeDist", "homeDistReadout", distData(md)); drawCombo("fuelDist", "fuelDistReadout", distData(md));
   });
 }
 
